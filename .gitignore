@@ -1,0 +1,12 @@
+# macOS
+.DS_Store
+
+# Playwright 本地缓存
+.playwright-cli/
+
+# 依赖与构建产物
+node_modules/
+
+# 环境变量与密钥
+.env
+.env.*

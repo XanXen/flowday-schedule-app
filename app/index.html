@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Flowday：把会议、待办与 Deadline 安排成今天可执行的工作计划。"
+    />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%235B5BD6'/%3E%3Cpath d='M18 33l9 9 19-21' fill='none' stroke='white' stroke-width='7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+    <title>Flowday · 今日工作台</title>
+    <script>
+      (function () {
+        var savedTheme = localStorage.getItem("schedule-app-theme") || "system";
+        var prefersDark =
+          window.matchMedia &&
+          window.matchMedia("(prefers-color-scheme: dark)").matches;
+        document.documentElement.dataset.theme =
+          savedTheme === "system"
+            ? prefersDark
+              ? "dark"
+              : "light"
+            : savedTheme;
+        document.documentElement.dataset.themePreference = savedTheme;
+      })();
+    </script>
+    <link rel="stylesheet" href="./css/styles.css" />
+    <script defer src="./js/config.js"></script>
+    <script defer src="./js/supabase.js"></script>
+    <script defer src="./js/app.js"></script>
+  </head>
+
+  <body>
+    <a class="skip-link" href="#main-content">跳到主要内容</a>
+
+    <div class="app-shell">
+      <aside class="sidebar" aria-label="主导航">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <path d="M7 3.75v3M17 3.75v3M4 9.25h16" />
+              <rect x="3.5" y="5.25" width="17" height="15.25" rx="3" />
+              <path d="m8 14 2.1 2.1L16.25 10" />
+            </svg>
+          </span>
+          <span class="brand-copy">
+            <strong>Flowday</strong>
+            <small>个人执行助手</small>
+          </span>
+        </div>
+
+        <nav class="nav-list">
+          <button class="nav-item is-active" type="button" data-view="today">
+            <span class="nav-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24">
+                <path d="M7 3.75v3M17 3.75v3M4 9.25h16" />
+                <rect x="3.5" y="5.25" width="17" height="15.25" rx="3" />
+                <path d="M8 13h3M8 16.5h7" />
+              </svg>
+            </span>
+            <span>今日工作台</span>
+          </button>
+
+          <button class="nav-item" type="button" data-view="tasks">
+            <span class="nav-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24">
+                <path d="m5 7 1.5 1.5L9 6" />
+                <path d="M12 7h7M5 13l1.5 1.5L9 12M12 13h7M5 19l1.5 1.5L9 18M12 19h7" />
+              </svg>
+            </span>
+            <span>任务箱</span>
+            <span class="nav-count" id="sidebar-task-count">0</span>
+          </button>
+
+          <button class="nav-item" type="button" data-view="week">
+            <span class="nav-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24">
+                <path d="M7 3.75v3M17 3.75v3M4 9.25h16" />
+                <rect x="3.5" y="5.25" width="17" height="15.25" rx="3" />
+                <path d="M8 13h2M14 13h2M8 17h2M14 17h2" />
+              </svg>
+            </span>
+            <span>周视图</span>
+            <span class="nav-badge">下一步</span>
+          </button>
+        </nav>
+
+        <div class="sidebar-insight">
+          <div class="insight-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <path d="M12 3.5a6.5 6.5 0 0 0-3.7 11.84c.72.5 1.2 1.27 1.2 2.16h5c0-.89.48-1.66 1.2-2.16A6.5 6.5 0 0 0 12 3.5Z" />
+              <path d="M9.75 20.25h4.5M9.5 17.5h5" />
+            </svg>
+          </div>
+          <strong>让任务真正落到时间里</strong>
+          <p>规则排期会读取今日空档，推荐前先让你确认。</p>
+        </div>
+
+        <div class="sidebar-footer">
+          <span class="mode-dot" aria-hidden="true"></span>
+          <div>
+            <strong id="storage-mode-label">本地模式</strong>
+            <span id="storage-mode-detail">数据仅保存在当前浏览器</span>
+          </div>
+        </div>
+      </aside>
+
+      <div class="mobile-bar">
+        <div class="brand brand-compact">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <path d="M7 3.75v3M17 3.75v3M4 9.25h16" />
+              <rect x="3.5" y="5.25" width="17" height="15.25" rx="3" />
+              <path d="m8 14 2.1 2.1L16.25 10" />
+            </svg>
+          </span>
+          <strong>Flowday</strong>
+        </div>
+        <button
+          class="icon-button"
+          id="mobile-nav-toggle"
+          type="button"
+          aria-label="打开导航"
+          aria-expanded="false"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 7h16M4 12h16M4 17h16" />
+          </svg>
+        </button>
+      </div>
+
+      <main class="main-area" id="main-content">
+        <header class="topbar">
+          <div>
+            <p class="eyebrow" id="page-eyebrow">今天</p>
+            <h1 id="page-title">今日工作台</h1>
+          </div>
+
+          <div class="topbar-actions">
+            <div class="data-mode-chip" title="当前数据保存位置">
+              <span class="mode-dot" aria-hidden="true"></span>
+              <span>本地模式</span>
+            </div>
+
+            <div class="theme-control">
+              <button
+                class="icon-button"
+                id="theme-menu-button"
+                type="button"
+                aria-label="切换外观"
+                aria-expanded="false"
+                aria-controls="theme-menu"
+              >
+                <svg class="theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="12" cy="12" r="3.5" />
+                  <path d="M12 2.75v2M12 19.25v2M21.25 12h-2M4.75 12h-2M18.54 5.46l-1.42 1.42M6.88 17.12l-1.42 1.42M18.54 18.54l-1.42-1.42M6.88 6.88 5.46 5.46" />
+                </svg>
+                <svg class="theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M20.25 14.3A8.5 8.5 0 0 1 9.7 3.75 8.5 8.5 0 1 0 20.25 14.3Z" />
+                </svg>
+              </button>
+              <div class="theme-menu" id="theme-menu" hidden>
+                <button type="button" data-theme-choice="system">跟随系统</button>
+                <button type="button" data-theme-choice="light">浅色</button>
+                <button type="button" data-theme-choice="dark">深色</button>
+              </div>
+            </div>
+
+            <button class="button button-primary" id="new-item-button" type="button">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 5v14M5 12h14" />
+              </svg>
+              新建
+            </button>
+          </div>
+        </header>
+
+        <section class="view-root" id="view-root" aria-live="polite">
+          <div class="loading-state">
+            <span class="loading-mark" aria-hidden="true"></span>
+            <p>正在准备你的今日计划…</p>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <nav class="mobile-nav" aria-label="移动端导航">
+      <button class="is-active" type="button" data-view="today">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M7 3.75v3M17 3.75v3M4 9.25h16" />
+          <rect x="3.5" y="5.25" width="17" height="15.25" rx="3" />
+        </svg>
+        今日
+      </button>
+      <button type="button" data-view="tasks">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="m5 7 1.5 1.5L9 6M12 7h7M5 13l1.5 1.5L9 12M12 13h7" />
+        </svg>
+        任务箱
+      </button>
+      <button type="button" data-view="week">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="3.5" y="5.25" width="17" height="15.25" rx="3" />
+          <path d="M4 9.25h16M8 3.75v3M16 3.75v3" />
+        </svg>
+        周视图
+      </button>
+      <button type="button" id="mobile-new-item">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 5v14M5 12h14" />
+        </svg>
+        新建
+      </button>
+    </nav>
+
+    <dialog class="dialog item-dialog" id="item-dialog">
+      <form method="dialog" id="item-form">
+        <div class="dialog-header">
+          <div>
+            <p class="eyebrow" id="item-dialog-eyebrow">快速记录</p>
+            <h2 id="item-dialog-title">新建任务</h2>
+          </div>
+          <button class="icon-button dialog-close" type="button" data-close-dialog aria-label="关闭">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="m6 6 12 12M18 6 6 18" />
+            </svg>
+          </button>
+        </div>
+
+        <input id="item-id" type="hidden" />
+
+        <div class="segmented-control" id="item-type-control" aria-label="新建类型">
+          <button class="is-active" type="button" data-item-type="task">任务</button>
+          <button type="button" data-item-type="event">固定日程</button>
+        </div>
+
+        <div class="form-field form-field-full">
+          <label for="item-title">标题</label>
+          <input
+            id="item-title"
+            name="title"
+            type="text"
+            maxlength="80"
+            placeholder="例如：整理客户会议纪要"
+            autocomplete="off"
+            required
+          />
+        </div>
+
+        <div class="task-fields form-grid" id="task-fields">
+          <div class="form-field">
+            <label for="task-priority">优先级</label>
+            <select id="task-priority" name="priority">
+              <option value="3">高优先级</option>
+              <option value="2" selected>中优先级</option>
+              <option value="1">低优先级</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label for="task-duration">预计耗时</label>
+            <select id="task-duration" name="duration">
+              <option value="15">15 分钟</option>
+              <option value="30" selected>30 分钟</option>
+              <option value="45">45 分钟</option>
+              <option value="60">1 小时</option>
+              <option value="90">1.5 小时</option>
+              <option value="120">2 小时</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label for="task-deadline-date">Deadline 日期</label>
+            <input id="task-deadline-date" name="deadlineDate" type="date" />
+          </div>
+          <div class="form-field">
+            <label for="task-deadline-time">Deadline 时间</label>
+            <input id="task-deadline-time" name="deadlineTime" type="time" value="18:00" />
+          </div>
+          <div class="form-field form-field-full">
+            <label for="task-project">项目归类</label>
+            <select id="task-project" name="project">
+              <option value="">无项目</option>
+            </select>
+            <span class="field-hint">首版仅展示项目标签，项目管理将在下一步开放。</span>
+          </div>
+        </div>
+
+        <div class="event-fields form-grid" id="event-fields" hidden>
+          <div class="form-field form-field-full">
+            <label for="event-date">日期</label>
+            <input id="event-date" name="eventDate" type="date" />
+          </div>
+          <div class="form-field">
+            <label for="event-start">开始时间</label>
+            <input id="event-start" name="eventStart" type="time" value="14:00" />
+          </div>
+          <div class="form-field">
+            <label for="event-end">结束时间</label>
+            <input id="event-end" name="eventEnd" type="time" value="15:00" />
+          </div>
+        </div>
+
+        <div class="form-field form-field-full">
+          <label for="item-notes">备注 <span>选填</span></label>
+          <textarea
+            id="item-notes"
+            name="notes"
+            rows="3"
+            maxlength="240"
+            placeholder="补充上下文、会议结论或下一步要求"
+          ></textarea>
+        </div>
+
+        <p class="form-error" id="item-form-error" role="alert" hidden></p>
+
+        <div class="dialog-footer">
+          <button
+            class="button button-danger-ghost dialog-delete"
+            id="item-delete-button"
+            type="button"
+            hidden
+          >
+            删除
+          </button>
+          <button class="button button-secondary" type="button" data-close-dialog>取消</button>
+          <button class="button button-primary" type="submit" id="item-submit-button">保存任务</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog class="dialog schedule-dialog" id="schedule-dialog">
+      <div class="dialog-header">
+        <div>
+          <p class="eyebrow">轻量规则排期</p>
+          <h2>确认推荐时间</h2>
+        </div>
+        <button class="icon-button dialog-close" type="button" data-close-schedule aria-label="关闭">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="m6 6 12 12M18 6 6 18" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="schedule-task-summary" id="schedule-task-summary"></div>
+      <div class="recommendation-note">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 3.5a6.5 6.5 0 0 0-3.7 11.84c.72.5 1.2 1.27 1.2 2.16h5c0-.89.48-1.66 1.2-2.16A6.5 6.5 0 0 0 12 3.5Z" />
+          <path d="M9.5 17.5h5" />
+        </svg>
+        <p id="recommendation-explanation"></p>
+      </div>
+      <div class="slot-list" id="slot-list"></div>
+      <p class="after-hours-note" id="after-hours-note" hidden>
+        当前已过工作时间，本地演示仍按今日完整工作时段计算空档。
+      </p>
+
+      <div class="dialog-footer">
+        <button class="button button-secondary" type="button" data-close-schedule>暂不安排</button>
+        <button class="button button-primary" type="button" id="confirm-schedule-button">
+          确认排期
+        </button>
+      </div>
+    </dialog>
+
+    <div class="toast-region" id="toast-region" aria-live="polite" aria-atomic="true"></div>
+
+    <noscript>
+      <div class="noscript-message">此工具需要启用 JavaScript 才能运行。</div>
+    </noscript>
+  </body>
+</html>
